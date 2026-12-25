@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ShiftBridge — 5-Slide Deck</title>
+<style>
+  :root {
+    --bg: #000000;
+    --card: #0c0c0d;
+    --border: #1f1f22;
+    --text: #fafafa;
+    --muted: #8a8a93;
+    --accent: #10b981;
+    --glow: rgba(16, 185, 129, 0.14);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; }
+  html, body { background: var(--bg); color: var(--text); height: 100%; overflow: hidden; }
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none;
+    background: radial-gradient(circle at 80% 10%, rgba(16,185,129,0.08), transparent 45%),
+                radial-gradient(circle at 15% 85%, rgba(255,255,255,0.03), transparent 40%);
+  }
+  .progress { position: fixed; top: 0; left: 0; height: 2px; background: var(--accent); width: 20%; transition: width 0.3s ease; z-index: 20; box-shadow: 0 0 10px var(--accent); }
+  .topbar { position: fixed; top: 2px; left: 0; right: 0; padding: 18px 40px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); background: rgba(0,0,0,0.85); backdrop-filter: blur(12px); z-index: 10; }
+  .brand { font-weight: 800; letter-spacing: 1px; font-size: 0.9rem; display: flex; align-items: center; gap: 10px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .stage { height: 100vh; display: flex; align-items: center; justify-content: center; padding: 80px 44px 80px; }
+  .slide { display: none; width: 100%; max-width: 1060px; animation: enter 0.3s cubic-bezier(.2,.8,.2,1); }
+  .slide.active { display: block; }
+  @keyframes enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  .tag { display: inline-block; padding: 5px 12px; border-radius: 999px; background: var(--glow); border: 1px solid rgba(16,185,129,0.28); color: var(--accent); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 18px; }
+  h1 { font-size: 3.9rem; line-height: 1.05; font-weight: 800; letter-spacing: -2px; margin-bottom: 18px; }
+  h2 { font-size: 2.35rem; line-height: 1.15; font-weight: 750; letter-spacing: -0.8px; margin-bottom: 24px; }
+  h3 { font-size: 1.08rem; font-weight: 700; margin-bottom: 8px; color: #fff; }
+  p.lead { font-size: 1.24rem; color: #b4b4bc; line-height: 1.6; max-width: 720px; }
+  p, li { font-size: 0.98rem; color: #b8b8c0; line-height: 1.6; }
+  ul { padding-left: 18px; margin-top: 8px; }
+  li { margin-bottom: 8px; }
+  .grid { display: grid; gap: 16px; margin-top: 18px; }
+  .g2 { grid-template-columns: repeat(2, 1fr); }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+  .g4 { grid-template-columns: repeat(4, 1fr); }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 26px; }
+  .card.hi { border-color: rgba(16,185,129,0.45); background: linear-gradient(180deg, rgba(16,185,129,0.09), var(--card)); }
+  .step { font-size: 0.78rem; color: var(--accent); font-weight: 700; margin-bottom: 8px; letter-spacing: 1px; }
+  .kpi { font-size: 2.5rem; font-weight: 800; letter-spacing: -1px; margin: 6px 0; color: #fff; }
+  .kpi.green { color: var(--accent); }
+  .sub { font-size: 0.84rem; color: var(--muted); }
+  label { display: flex; justify-content: space-between; font-size: 0.9rem; margin-top: 14px; color: #e4e4e7; }
+  input[type=range] { width: 100%; accent-color: var(--accent); margin-top: 6px; cursor: pointer; }
+  .nav { position: fixed; bottom: 0; left: 0; right: 0; padding: 14px 40px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); background: rgba(0,0,0,0.9); z-index: 10; }
+  .btns { display: flex; gap: 10px; }
+  button { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 8px 16px; border-radius: 9px; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: 0.15s; }
+  button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); color: #000; border-color: var(--accent); }
+  button.primary:hover:not(:disabled) { background: #34d399; color: #000; }
+  button:disabled { opacity: 0.3; cursor: not-allowed; }
+  .counter { font-size: 0.84rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  @media (max-width: 820px) { .g2, .g3, .g4 { grid-template-columns: 1fr; } h1 { font-size: 2.5rem; } }
+  @media print {
+    html, body { overflow: visible; height: auto; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .topbar, .nav, .progress { display: none !important; }
+    .stage { display: block; padding: 0; height: auto; }
+    .slide { display: block !important; page-break-after: always; padding: 48px; min-height: 100vh; }
+  }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<header class="topbar">
+  <div class="brand"><span class="dot"></span> SHIFTBRIDGE</div>
+  <div class="sub">Bengaluru Event Staffing Marketplace</div>
+</header>
+
+<main class="stage">
+  <section class="slide active">
+    <div class="tag">01 • Overview</div>
+    <h1>Connecting Talent.<br><span style="color:var(--accent);">Powering Events.</span></h1>
+    <p class="lead">One simple platform connecting verified Bengaluru event organizers with 18+ college students for paid, short-term event shifts.</p>
+    <div class="grid g3" style="margin-top:34px;">
+      <div class="card"><div class="kpi" style="font-size:1.7rem;">Verified</div><p class="sub">KYC-checked organizers &amp; 18+ workers</p></div>
+      <div class="card"><div class="kpi" style="font-size:1.7rem;">4-Digit PIN</div><p class="sub">Real attendance confirmation at venues</p></div>
+      <div class="card hi"><div class="kpi green" style="font-size:1.7rem;">Direct UPI</div><p class="sub">Transparent pay with zero hidden worker fees</p></div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="tag">02 • Problem</div>
+    <h2>WhatsApp event hiring is broken for both sides.</h2>
+    <div class="grid g2">
+      <div class="card">
+        <h3>Event Organizers</h3>
+        <ul>
+          <li>Last-minute no-shows with no backup crew.</li>
+          <li>Middlemen taking high, hidden commissions.</li>
+          <li>Manual paper attendance and unverified IDs at gates.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Students (18+)</h3>
+        <ul>
+          <li>Unclear pay, hours, and duties before arriving.</li>
+          <li>Delayed payouts stretching weeks after the event.</li>
+          <li>No trusted profile to unlock repeat weekend work.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="tag">03 • How It Works</div>
+    <h2>From job post to UPI payout in four steps.</h2>
+    <div class="grid g4">
+      <div class="card"><div class="step">STEP 01</div><h3>Post Shift</h3><p>Verified organizer lists venue, date, hours, and pay in ₹.</p></div>
+      <div class="card"><div class="step">STEP 02</div><h3>Apply</h3><p>18+ students browse nearby Bengaluru zones and apply in one click.</p></div>
+      <div class="card"><div class="step">STEP 03</div><h3>PIN Check-In</h3><p>4-digit venue PIN confirms real attendance on site.</p></div>
+      <div class="card hi"><div class="step">STEP 04</div><h3>UPI Payout</h3><p>Organizer pays student directly via UPI and marks complete.</p></div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="tag">04 • Revenue Calculator</div>
+    <h2>Simple, transparent unit economics.</h2>
+    <div class="grid g2">
+      <div class="card">
+        <label>Shifts / Month <strong id="lblS">250</strong></label>
+        <input type="range" id="s" min="50" max="1500" step="25" value="250" oninput="calc()" />
+        <label>Avg Shift Pay (₹) <strong id="lblP">1000</strong></label>
+        <input type="range" id="p" min="600" max="2000" step="50" value="1000" oninput="calc()" />
+        <label>Platform Fee (%) <strong id="lblC">15</strong>%</label>
+        <input type="range" id="c" min="5" max="25" step="1" value="15" oninput="calc()" />
+        <label>Fixed Costs / Month (₹) <strong id="lblF">24000</strong></label>
+        <input type="range" id="f" min="10000" max="100000" step="2000" value="24000" oninput="calc()" />
+      </div>
+      <div class="card hi">
+        <div class="sub">Monthly Platform Revenue</div>
+        <div class="kpi green" id="outR">₹37,500</div>
+        <div class="grid g2" style="margin-top:16px;">
+          <div><div class="sub">Total Shift Value</div><h3 id="outG">₹2,50,000</h3></div>
+          <div><div class="sub">Break-Even</div><h3 id="outB">200 / mo</h3></div>
+        </div>
+        <div style="margin-top:18px; padding-top:14px; border-top:1px solid var(--border);">
+          <div class="sub">Estimated Monthly Profit (Loss)</div>
+          <div class="kpi" id="outProf">+₹6,000</div>
+        </div>
+      </div>
+    </div>
+    <p class="sub" style="margin-top:14px;">Illustrative planning model (assumes ₹30 variable cost per shift).</p>
+  </section>
+
+  <section class="slide">
+    <div class="tag">05 • Roadmap</div>
+    <h2>Validate first, then scale across India.</h2>
+    <div class="grid g3">
+      <div class="card"><div class="step">PHASE 1</div><h3>Validate</h3><p>Interview 10 Bengaluru organizers and onboard 25+ students.</p></div>
+      <div class="card"><div class="step">PHASE 2</div><h3>Pilot</h3><p>Run 3–5 paid events with PIN check-in and direct UPI payout.</p></div>
+      <div class="card hi"><div class="step">PHASE 3</div><h3>Scale</h3><p>Hit 200+ shifts/month break-even, then expand to more cities.</p></div>
+    </div>
+    <p class="sub" style="margin-top:30px;">Press <strong>F</strong> for Fullscreen • <strong>← / →</strong> to move • <strong>Cmd + P</strong> to export PDF</p>
+  </section>
+</main>
+
+<footer class="nav">
+  <div class="btns">
+    <button id="prevBtn" onclick="go(-1)">← Prev</button>
+    <button class="primary" id="nextBtn" onclick="go(1)">Next →</button>
+  </div>
+  <span class="counter" id="counter">1 / 5</span>
+  <div class="btns">
+    <button onclick="toggleFS()">Fullscreen (F)</button>
+    <button onclick="window.print()">Export PDF</button>
+  </div>
+</footer>
+
+<script>
+  let idx = 0;
+  const slides = document.querySelectorAll('.slide');
+  function go(d) {
+    slides[idx].classList.remove('active');
+    idx = Math.max(0, Math.min(slides.length - 1, idx + d));
+    slides[idx].classList.add('active');
+    document.getElementById('counter').innerText = `${idx + 1} / ${slides.length}`;
+    document.getElementById('progress').style.width = `${((idx + 1) / slides.length) * 100}%`;
+    document.getElementById('prevBtn').disabled = idx === 0;
+    document.getElementById('nextBtn').disabled = idx === slides.length - 1;
+  }
+  function toggleFS() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+    else document.exitFullscreen();
+  }
+  function calc() {
+    const s = +document.getElementById('s').value;
+    const p = +document.getElementById('p').value;
+    const c = +document.getElementById('c').value;
+    const f = +document.getElementById('f').value;
+    const v = 30, revPer = p * (c / 100), cm = revPer - v, profit = (s * cm) - f;
+    document.getElementById('lblS').innerText = s;
+    document.getElementById('lblP').innerText = p.toLocaleString('en-IN');
+    document.getElementById('lblC').innerText = c;
+    document.getElementById('lblF').innerText = f.toLocaleString('en-IN');
+    document.getElementById('outG').innerText = '₹' + (s * p).toLocaleString('en-IN');
+    document.getElementById('outR').innerText = '₹' + Math.round(s * revPer).toLocaleString('en-IN');
+    document.getElementById('outB').innerText = cm > 0 ? Math.ceil(f / cm) + ' / mo' : 'N/A';
+    const el = document.getElementById('outProf');
+    el.innerText = (profit >= 0 ? '+₹' : '-₹') + Math.abs(Math.round(profit)).toLocaleString('en-IN');
+    el.style.color = profit >= 0 ? '#10b981' : '#ef4444';
+  }
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ') go(1);
+    if (e.key === 'ArrowLeft') go(-1);
+    if (e.key.toLowerCase() === 'f') toggleFS();
+  });
+  go(0); calc();
+</script>
+</body>
+</html>
