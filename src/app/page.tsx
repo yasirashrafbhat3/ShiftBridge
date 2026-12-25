@@ -2,13 +2,12 @@
 
 import { useState, useMemo } from "react";
 import {
-  MapPin, Search, ShieldCheck, IndianRupee, Clock, Users, Briefcase,
-  CheckCircle2, Star, Bookmark, BookmarkCheck, Plus, SlidersHorizontal,
-  User, Phone, Mail, Award, Wallet, Bell, LogOut, LayoutGrid, Map as MapIcon,
-  X, ChevronRight, AlertCircle, Check, Building2, Sparkles, Filter
+  MapPin, Search, ShieldCheck, IndianRupee, Clock, Users,
+  CheckCircle2, Star, Bookmark, BookmarkCheck, Plus,
+  User, Phone, Mail, Wallet, ChevronRight, Globe, Layers
 } from "lucide-react";
 
-type Role = "home" | "worker" | "organizer" | "profile" | "admin";
+type Role = "worker" | "organizer" | "profile" | "admin";
 
 interface Shift {
   id: number;
@@ -28,7 +27,6 @@ interface Shift {
   dressCode: string;
   perks: string[];
   pin: string;
-  kycVerified: boolean;
   urgency: "High" | "Normal";
   description: string;
   requirements: string[];
@@ -40,7 +38,7 @@ const INITIAL_SHIFTS: Shift[] = [
     venue: "Manyata Tech Park, Block D2", lat: 13.0458, lng: 77.6203, date: "Sat, 28 Dec",
     time: "9:00 AM – 5:00 PM", hours: 8, pay: 1000, workersNeeded: 10, workersFilled: 6,
     category: "Corporate", dressCode: "Black Polo & Dark Jeans", perks: ["Lunch Included", "Certificate"],
-    pin: "4821", kycVerified: true, urgency: "High",
+    pin: "4821", urgency: "High",
     description: "Welcome attendees, scan QR passes, hand out event badges, and assist VIP speakers at the main reception.",
     requirements: ["18+ Age Verified", "Good English Communication", "Smartphone for QR Scan"]
   },
@@ -49,7 +47,7 @@ const INITIAL_SHIFTS: Shift[] = [
     venue: "100 Feet Road, Indiranagar Club", lat: 12.9719, lng: 77.6412, date: "Sun, 29 Dec",
     time: "4:00 PM – 10:00 PM", hours: 6, pay: 1200, workersNeeded: 6, workersFilled: 4,
     category: "Launch", dressCode: "Formal Black Attire", perks: ["Dinner Included", "Same-Day UPI"],
-    pin: "7390", kycVerified: true, urgency: "High",
+    pin: "7390", urgency: "High",
     description: "Greet guests, manage entry list, escort media representatives, and coordinate backstage timing.",
     requirements: ["18+ Age Verified", "Groomed Presentation", "Punctual Arrival (3:30 PM)"]
   },
@@ -58,7 +56,7 @@ const INITIAL_SHIFTS: Shift[] = [
     venue: "Phoenix Marketcity Arena", lat: 12.9965, lng: 77.6961, date: "Fri, 03 Jan",
     time: "2:00 PM – 10:00 PM", hours: 8, pay: 1100, workersNeeded: 15, workersFilled: 9,
     category: "Concert", dressCode: "Provided Event T-Shirt", perks: ["Snacks + Dinner", "Travel Allowance"],
-    pin: "2154", kycVerified: true, urgency: "Normal",
+    pin: "2154", urgency: "Normal",
     description: "Ticket wristbanding, VIP lane queuing, stage perimeter support, and emergency exit guidance.",
     requirements: ["18+ Age Verified", "Comfortable Standing 8 hrs", "Team Player"]
   },
@@ -67,7 +65,7 @@ const INITIAL_SHIFTS: Shift[] = [
     venue: "4th Block, Koramangala Convention", lat: 12.9352, lng: 77.6245, date: "Sat, 04 Jan",
     time: "10:00 AM – 6:00 PM", hours: 8, pay: 950, workersNeeded: 8, workersFilled: 3,
     category: "Exhibition", dressCode: "Smart Casuals", perks: ["Lunch Included", "Referral Bonus"],
-    pin: "6632", kycVerified: true, urgency: "Normal",
+    pin: "6632", urgency: "Normal",
     description: "Engage expo visitors, explain product flyers, collect lead scans, and assist booth founders.",
     requirements: ["18+ Age Verified", "Confident Speaker", "Sales-Friendly Attitude"]
   },
@@ -76,7 +74,7 @@ const INITIAL_SHIFTS: Shift[] = [
     venue: "The Taj West End Lawn", lat: 12.9847, lng: 77.5844, date: "Sun, 05 Jan",
     time: "5:00 PM – 11:00 PM", hours: 6, pay: 1400, workersNeeded: 12, workersFilled: 7,
     category: "Hospitality", dressCode: "Ethnic / Black Suit", perks: ["Buffet Dinner", "Same-Day UPI"],
-    pin: "9045", kycVerified: true, urgency: "High",
+    pin: "9045", urgency: "High",
     description: "Coordinate guest seating, hamper distribution, valet coordination, and VIP family hospitality.",
     requirements: ["18+ Age Verified", "Polite Hospitality Tone", "English/Kannada Preferred"]
   },
@@ -85,7 +83,7 @@ const INITIAL_SHIFTS: Shift[] = [
     venue: "27th Main Road, Sector 1", lat: 12.9121, lng: 77.6446, date: "Sat, 11 Jan",
     time: "11:00 AM – 7:00 PM", hours: 8, pay: 900, workersNeeded: 5, workersFilled: 2,
     category: "Retail", dressCode: "Clean Casuals", perks: ["Store Discount", "Lunch"],
-    pin: "3188", kycVerified: true, urgency: "Normal",
+    pin: "3188", urgency: "Normal",
     description: "Assist shoppers with sizes, keep racks tidy, manage UPI checkout counter, and track inventory.",
     requirements: ["18+ Age Verified", "Basic Math & UPI Familiarity"]
   }
@@ -101,7 +99,7 @@ export default function ShiftBridgeApp() {
   const [selectedZone, setSelectedZone] = useState("All Zones");
   const [selectedCat, setSelectedCat] = useState("All");
   const [minPay, setMinPay] = useState(0);
-  const [viewMode, setViewMode] = useState<"split" | "list">("split");
+  const [mapType, setMapType] = useState<"satellite" | "street">("satellite");
   const [activeShift, setActiveShift] = useState<Shift>(INITIAL_SHIFTS[0]);
   const [savedIds, setSavedIds] = useState<number[]>([2]);
   const [appliedIds, setAppliedIds] = useState<number[]>([1]);
@@ -109,22 +107,6 @@ export default function ShiftBridgeApp() {
   const [pinInput, setPinInput] = useState("");
   const [toast, setToast] = useState<string | null>(null);
 
-  // Worker Profile State
-  const [profile, setProfile] = useState({
-    name: "Arjun Sharma",
-    college: "Atria Institute of Technology",
-    zone: "Hebbal, Bengaluru",
-    phone: "+91 98765 43210",
-    email: "arjun.blr@example.com",
-    upi: "arjun@okaxis",
-    ageVerified: true,
-    reliability: 4.8,
-    completedShifts: 14,
-    totalEarned: 15400,
-    skills: ["Hospitality", "QR Check-in", "Crowd Control", "English / Kannada"]
-  });
-
-  // Organizer Form State
   const [newShift, setNewShift] = useState({
     title: "", org: "Your Event Company", zone: "Hebbal", venue: "",
     date: "Sat, 18 Jan", time: "10:00 AM – 6:00 PM", pay: 1000, workers: 5, category: "Corporate"
@@ -149,16 +131,14 @@ export default function ShiftBridgeApp() {
   }, [shifts, search, selectedZone, selectedCat, minPay]);
 
   const toggleSave = (id: number) => {
-    setSavedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
-    notify(savedIds.includes(id) ? "Removed from saved shifts" : "Saved to your list");
+    setSavedIds((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
+    notify(savedIds.includes(id) ? "Removed from saved shifts" : "Saved to your favorites!");
   };
 
   const handleApply = (shift: Shift) => {
     if (!appliedIds.includes(shift.id)) {
       setAppliedIds([...appliedIds, shift.id]);
-      notify(`Applied for ${shift.title}! Check-in PIN unlocked.`);
+      notify(`Applied for ${shift.title}! Check-in PIN ready.`);
     }
   };
 
@@ -166,15 +146,15 @@ export default function ShiftBridgeApp() {
     if (pinInput.trim() === shift.pin) {
       setCheckedInIds([...checkedInIds, shift.id]);
       setPinInput("");
-      notify("Attendance verified via 4-digit venue PIN!");
+      notify("Attendance verified! Have a great shift.");
     } else {
-      notify(`Wrong PIN. Demo PIN for this shift is ${shift.pin}`);
+      notify(`Demo PIN for this shift is ${shift.pin}`);
     }
   };
 
   const handlePostShift = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newShift.title || !newShift.venue) return notify("Please enter title and venue.");
+    if (!newShift.title || !newShift.venue) return notify("Please add title and venue.");
     const coords: Record<string, [number, number]> = {
       Hebbal: [13.0458, 77.6203], Indiranagar: [12.9719, 77.6412], Whitefield: [12.9965, 77.6961],
       Koramangala: [12.9352, 77.6245], "MG Road": [12.9847, 77.5844], "HSR Layout": [12.9121, 77.6446]
@@ -185,60 +165,58 @@ export default function ShiftBridgeApp() {
       venue: newShift.venue, lat, lng, date: newShift.date, time: newShift.time, hours: 8,
       pay: Number(newShift.pay), workersNeeded: Number(newShift.workers), workersFilled: 0,
       category: newShift.category, dressCode: "Smart Casuals", perks: ["Verified Listing", "Direct UPI"],
-      pin: String(Math.floor(1000 + Math.random() * 9000)), kycVerified: true, urgency: "High",
+      pin: String(Math.floor(1000 + Math.random() * 9000)), urgency: "High",
       description: "Live shift posted via ShiftBridge Organizer Portal.", requirements: ["18+ Age Verified"]
     };
     setShifts([created, ...shifts]);
     setActiveShift(created);
     setRole("worker");
     setNewShift({ ...newShift, title: "", venue: "" });
-    notify("Shift published live on Bengaluru Map!");
+    notify("Shift published live on the Satellite Map!");
   };
 
-  // Convert Bengaluru lat/lng to visual % inside our interactive map box
-  const mapBounds = { minLat: 12.88, maxLat: 13.08, minLng: 77.54, maxLng: 77.73 };
-  const toXY = (lat: number, lng: number) => ({
-    left: `${Math.min(92, Math.max(8, ((lng - mapBounds.minLng) / (mapBounds.maxLng - mapBounds.minLng)) * 100))}%`,
-    top: `${Math.min(88, Math.max(12, (1 - (lat - mapBounds.minLat) / (mapBounds.maxLat - mapBounds.minLat)) * 100))}%`
-  });
+  // Real Google Maps Embed (Satellite View = t=k, Street View = t=m) — Zero API Key needed!
+  const mapEmbedUrl = `https://maps.google.com/maps?q=${activeShift.lat},${activeShift.lng}&t=${mapType === "satellite" ? "k" : "m"}&z=16&ie=UTF8&iwloc=&output=embed`;
 
   return (
-    <div className="min-h-screen bg-black text-zinc-100 flex flex-col">
+    <div className="min-h-screen bg-[#FAF9F6] text-slate-900 flex flex-col">
       {/* TOAST */}
       {toast && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-zinc-950 px-4 py-3 text-sm font-medium text-emerald-400 shadow-2xl">
-          <CheckCircle2 className="h-4 w-4" /> {toast}
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-2xl bg-[#0058A3] px-5 py-3 text-sm font-bold text-white shadow-xl">
+          <CheckCircle2 className="h-4 w-4 text-[#FFDA1A]" /> {toast}
         </div>
       )}
 
-      {/* TOP NAVBAR */}
-      <header className="sticky top-0 z-30 border-b border-zinc-800 bg-black/95 backdrop-blur">
+      {/* BRIGHT IKEA-STYLE HEADER */}
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            <button onClick={() => setRole("worker")} className="flex items-center gap-2 text-lg font-extrabold tracking-tight">
-              <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 shadow-[0_0_12px_#10b981]" />
-              SHIFTBRIDGE <span className="hidden text-xs font-semibold text-zinc-500 sm:inline">BENGALURU</span>
-            </button>
-            <span className="hidden rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-400 md:inline">
-              LIVE DEMO • V1
+          <button onClick={() => setRole("worker")} className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFDA1A] font-black text-[#0058A3] shadow-sm text-lg">
+              SB
             </span>
-          </div>
+            <div className="text-left leading-tight">
+              <div className="text-base font-black tracking-tight text-[#0058A3]">SHIFTBRIDGE</div>
+              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Bengaluru Event Gigs</div>
+            </div>
+          </button>
 
-          <nav className="flex items-center gap-1 rounded-xl border border-zinc-800 bg-zinc-950 p-1">
+          <nav className="flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 p-1">
             {[
-              { id: "worker", label: "Explore Map", icon: MapIcon },
+              { id: "worker", label: "Explore Map", icon: Globe },
               { id: "organizer", label: "Post Shift", icon: Plus },
-              { id: "profile", label: "Profile & Wallet", icon: User },
+              { id: "profile", label: "My Profile", icon: User },
               { id: "admin", label: "Admin", icon: ShieldCheck },
             ].map((item) => (
               <button
                 key={item.id}
                 onClick={() => setRole(item.id as Role)}
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:text-sm ${
-                  role === item.id ? "bg-emerald-500 text-black" : "text-zinc-400 hover:text-white"
+                className={`flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition sm:text-sm ${
+                  role === item.id
+                    ? "bg-[#0058A3] text-white shadow-sm"
+                    : "text-slate-600 hover:bg-white hover:text-[#0058A3]"
                 }`}
               >
-                <item.icon className="h-3.5 w-3.5" />
+                <item.icon className="h-4 w-4" />
                 <span className="hidden sm:inline">{item.label}</span>
               </button>
             ))}
@@ -246,247 +224,214 @@ export default function ShiftBridgeApp() {
         </div>
       </header>
 
-      {/* ==================== WORKER EXPLORE + NOBROKER-STYLE MAP ==================== */}
+      {/* ==================== EXPLORE + REAL SATELLITE MAP ==================== */}
       {role === "worker" && (
         <div className="flex flex-1 flex-col">
-          {/* FILTER BAR */}
-          <div className="border-b border-zinc-800 bg-zinc-950/90 px-4 py-3 sm:px-6">
+          {/* FRIENDLY FILTER BAR */}
+          <div className="border-b border-slate-200 bg-white px-4 py-3.5 sm:px-6 shadow-sm">
             <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-3">
-              <div className="relative flex-1 min-w-[200px]">
-                <Search className="absolute left-3 top-2.5 h-4 w-4 text-zinc-500" />
+              <div className="relative flex-1 min-w-[220px]">
+                <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-slate-400" />
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search shifts, venues, or organizers..."
-                  className="w-full rounded-xl border border-zinc-800 bg-black py-2 pl-9 pr-3 text-sm outline-none focus:border-emerald-500"
+                  placeholder="Search events, venues, or organizers..."
+                  className="w-full rounded-full border border-slate-200 bg-slate-50 py-2 pl-10 pr-4 text-sm font-medium outline-none focus:border-[#0058A3] focus:bg-white"
                 />
               </div>
 
               <select value={selectedZone} onChange={(e) => setSelectedZone(e.target.value)}
-                className="rounded-xl border border-zinc-800 bg-black px-3 py-2 text-sm text-zinc-200 outline-none focus:border-emerald-500">
+                className="rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-700 outline-none focus:border-[#0058A3]">
                 {ZONES.map((z) => <option key={z} value={z}>{z}</option>)}
               </select>
 
               <select value={selectedCat} onChange={(e) => setSelectedCat(e.target.value)}
-                className="rounded-xl border border-zinc-800 bg-black px-3 py-2 text-sm text-zinc-200 outline-none focus:border-emerald-500">
+                className="rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-700 outline-none focus:border-[#0058A3]">
                 {CATEGORIES.map((c) => <option key={c} value={c}>{c === "All" ? "All Categories" : c}</option>)}
               </select>
 
               <select value={minPay} onChange={(e) => setMinPay(Number(e.target.value))}
-                className="rounded-xl border border-zinc-800 bg-black px-3 py-2 text-sm text-zinc-200 outline-none focus:border-emerald-500">
+                className="rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-700 outline-none focus:border-[#0058A3]">
                 <option value={0}>Any Pay</option>
                 <option value={900}>₹900+ / shift</option>
                 <option value={1000}>₹1,000+ / shift</option>
                 <option value={1200}>₹1,200+ / shift</option>
               </select>
 
-              <div className="flex rounded-xl border border-zinc-800 bg-black p-0.5">
-                <button onClick={() => setViewMode("split")} className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold ${viewMode === "split" ? "bg-zinc-800 text-white" : "text-zinc-500"}`}>
-                  Map + List
-                </button>
-                <button onClick={() => setViewMode("list")} className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold ${viewMode === "list" ? "bg-zinc-800 text-white" : "text-zinc-500"}`}>
-                  Grid
-                </button>
-              </div>
+              <button
+                onClick={() => setMapType(mapType === "satellite" ? "street" : "satellite")}
+                className="flex items-center gap-1.5 rounded-full bg-[#FFDA1A] px-4 py-2 text-xs font-extrabold text-[#0058A3] shadow-sm hover:brightness-95"
+              >
+                <Layers className="h-4 w-4" />
+                {mapType === "satellite" ? "Satellite View: ON" : "Switch to Satellite"}
+              </button>
             </div>
           </div>
 
-          {/* MAIN CONTENT: SPLIT MAP (LIKE NOBROKER) */}
+          {/* SPLIT VIEW: CARDS + LIVE SATELLITE MAP */}
           <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col lg:flex-row">
-            {/* LEFT: SHIFT LIST */}
-            <div className={`${viewMode === "split" ? "lg:w-[44%]" : "w-full"} border-r border-zinc-800 p-4 space-y-3 overflow-y-auto lg:max-h-[calc(100vh-130px)]`}>
+            {/* LEFT: BRIGHT, FRIENDLY SHIFT CARDS */}
+            <div className="lg:w-[44%] border-r border-slate-200 bg-[#FAF9F6] p-4 sm:p-5 space-y-3 overflow-y-auto lg:max-h-[calc(100vh-134px)]">
               <div className="flex items-center justify-between px-1">
-                <p className="text-xs font-medium text-zinc-400">
-                  Showing <strong className="text-white">{filteredShifts.length}</strong> verified shifts in Bengaluru
+                <p className="text-xs font-bold text-slate-600">
+                  <span className="text-[#0058A3]">{filteredShifts.length}</span> verified shifts ready in Bengaluru
                 </p>
-                <span className="text-[11px] text-emerald-400">Click any pin or card</span>
+                <span className="rounded-full bg-[#FFDA1A]/40 px-2.5 py-0.5 text-[11px] font-bold text-slate-800">
+                  Click any card to fly map →
+                </span>
               </div>
 
-              <div className={viewMode === "list" ? "grid gap-4 md:grid-cols-2 lg:grid-cols-3" : "space-y-3"}>
-                {filteredShifts.map((s) => {
-                  const isActive = activeShift?.id === s.id;
-                  const isApplied = appliedIds.includes(s.id);
-                  const isChecked = checkedInIds.includes(s.id);
-                  const isSaved = savedIds.includes(s.id);
-                  return (
-                    <div
-                      key={s.id}
-                      onClick={() => setActiveShift(s)}
-                      className={`cursor-pointer rounded-2xl border p-4 transition ${
-                        isActive ? "border-emerald-500 bg-emerald-500/[0.06]" : "border-zinc-800 bg-zinc-950 hover:border-zinc-600"
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="rounded bg-zinc-900 px-2 py-0.5 text-[10px] font-semibold text-zinc-300">{s.zone}</span>
-                            <span className="rounded bg-zinc-900 px-2 py-0.5 text-[10px] text-zinc-400">{s.category}</span>
-                            {s.urgency === "High" && <span className="rounded bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-400">Urgent</span>}
-                          </div>
-                          <h3 className="mt-2 font-bold text-white">{s.title}</h3>
-                          <p className="text-xs text-zinc-400 flex items-center gap-1 mt-0.5">
-                            <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" /> {s.org}
-                          </p>
-                        </div>
-                        <div className="text-right">
-                          <div className="text-lg font-extrabold text-emerald-400">₹{s.pay}</div>
-                          <button
-                            onClick={(e) => { e.stopPropagation(); toggleSave(s.id); }}
-                            className="mt-1 text-zinc-500 hover:text-emerald-400"
-                          >
-                            {isSaved ? <BookmarkCheck className="h-4 w-4 text-emerald-400" /> : <Bookmark className="h-4 w-4" />}
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-zinc-400">
-                        <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {s.date}, {s.time}</span>
-                        <span className="flex items-center gap-1"><Users className="h-3.5 w-3.5" /> {s.workersFilled}/{s.workersNeeded} filled</span>
-                      </div>
-
-                      <div className="mt-3 flex items-center justify-between border-t border-zinc-800/80 pt-3">
-                        <div className="flex gap-1.5">
-                          {s.perks.slice(0, 2).map((p) => (
-                            <span key={p} className="rounded-md bg-zinc-900 px-2 py-0.5 text-[10px] text-zinc-300">{p}</span>
-                          ))}
-                        </div>
-                        {isChecked ? (
-                          <span className="text-xs font-semibold text-emerald-400 flex items-center gap-1"><CheckCircle2 className="h-3.5 w-3.5" /> Checked In</span>
-                        ) : isApplied ? (
-                          <span className="text-xs font-semibold text-sky-400">Applied ✓</span>
-                        ) : (
-                          <span className="text-xs font-semibold text-zinc-400 flex items-center">Details <ChevronRight className="h-3.5 w-3.5" /></span>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* RIGHT: INTERACTIVE BENGALURU MAP + SELECTED SHIFT DRAWER */}
-            {viewMode === "split" && (
-              <div className="flex-1 flex flex-col lg:max-h-[calc(100vh-130px)]">
-                {/* INTERACTIVE MAP CANVAS */}
-                <div className="relative h-[360px] lg:h-[58%] w-full overflow-hidden border-b border-zinc-800 bg-[#070a09]">
-                  {/* Map Grid & Bengaluru Zone Overlay */}
-                  <div className="absolute inset-0 opacity-20" style={{
-                    backgroundImage: "linear-gradient(#27272a 1px, transparent 1px), linear-gradient(90deg, #27272a 1px, transparent 1px)",
-                    backgroundSize: "48px 48px"
-                  }} />
-                  {/* Simulated Outer Ring Road / Arterials */}
-                  <svg className="absolute inset-0 h-full w-full opacity-25" viewBox="0 0 100 100" preserveAspectRatio="none">
-                    <path d="M 10 20 Q 50 10 85 35 T 70 85 Q 35 90 15 60 Z" fill="none" stroke="#10b981" strokeWidth="0.6" strokeDasharray="2 2" />
-                    <path d="M 20 80 L 80 20" stroke="#52525b" strokeWidth="0.4" />
-                    <path d="M 15 45 L 88 55" stroke="#52525b" strokeWidth="0.4" />
-                  </svg>
-
-                  {/* Map Header Badge */}
-                  <div className="absolute left-4 top-4 z-10 flex items-center gap-2 rounded-xl border border-zinc-800 bg-black/90 px-3 py-1.5 text-xs backdrop-blur">
-                    <MapPin className="h-3.5 w-3.5 text-emerald-500" />
-                    <span className="font-semibold">Bengaluru Live Shift Map</span>
-                    <span className="text-zinc-500">• {filteredShifts.length} pins</span>
-                  </div>
-
-                  {/* Floating Price Pins (NoBroker Style) */}
-                  {filteredShifts.map((s) => {
-                    const pos = toXY(s.lat, s.lng);
-                    const isActive = activeShift?.id === s.id;
-                    return (
-                      <button
-                        key={s.id}
-                        onClick={() => setActiveShift(s)}
-                        style={{ left: pos.left, top: pos.top }}
-                        className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full px-3 py-1 text-xs font-extrabold shadow-xl transition-all ${
-                          isActive
-                            ? "z-20 scale-115 bg-emerald-500 text-black ring-4 ring-emerald-500/30"
-                            : "z-10 bg-zinc-900 text-white border border-zinc-700 hover:bg-emerald-500 hover:text-black"
-                        }`}
-                      >
-                        ₹{s.pay}
-                        <span className="ml-1 hidden text-[10px] font-medium opacity-80 sm:inline">• {s.zone}</span>
-                      </button>
-                    );
-                  })}
-
-                  <div className="absolute bottom-3 right-3 rounded-lg bg-black/80 px-2.5 py-1 text-[10px] text-zinc-500 border border-zinc-800">
-                    OpenStreetMap Link Ready • Demo Coordinates
-                  </div>
-                </div>
-
-                {/* SELECTED SHIFT FULL DETAILS PANEL */}
-                {activeShift && (
-                  <div className="flex-1 overflow-y-auto bg-zinc-950 p-5">
-                    <div className="flex flex-wrap items-start justify-between gap-4">
+              {filteredShifts.map((s) => {
+                const isActive = activeShift?.id === s.id;
+                const isApplied = appliedIds.includes(s.id);
+                const isChecked = checkedInIds.includes(s.id);
+                const isSaved = savedIds.includes(s.id);
+                return (
+                  <div
+                    key={s.id}
+                    onClick={() => setActiveShift(s)}
+                    className={`cursor-pointer rounded-2xl border p-5 transition-all bg-white ${
+                      isActive
+                        ? "border-[#0058A3] ring-2 ring-[#0058A3]/15 shadow-lg"
+                        : "border-slate-200 hover:border-[#0058A3]/50 shadow-sm hover:shadow-md"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
                       <div>
-                        <div className="flex items-center gap-2 text-xs text-emerald-400 font-semibold">
-                          <ShieldCheck className="h-4 w-4" /> KYC Verified Organizer • {activeShift.org}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="rounded-full bg-[#E8F1FA] px-2.5 py-0.5 text-[11px] font-bold text-[#0058A3]">{s.zone}</span>
+                          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">{s.category}</span>
+                          {s.urgency === "High" && (
+                            <span className="rounded-full bg-[#FFDA1A] px-2.5 py-0.5 text-[11px] font-extrabold text-slate-900">Hot Shift</span>
+                          )}
                         </div>
-                        <h2 className="mt-1 text-xl font-extrabold text-white">{activeShift.title}</h2>
-                        <p className="text-xs text-zinc-400 mt-1 flex items-center gap-1.5">
-                          <MapPin className="h-3.5 w-3.5" /> {activeShift.venue}, {activeShift.zone} • {activeShift.date} ({activeShift.time})
+                        <h3 className="mt-2.5 text-base font-extrabold text-slate-900">{s.title}</h3>
+                        <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                          <ShieldCheck className="h-3.5 w-3.5" /> {s.org}
                         </p>
                       </div>
                       <div className="text-right">
-                        <div className="text-2xl font-extrabold text-emerald-400">₹{activeShift.pay}</div>
-                        <div className="text-[11px] text-zinc-400">Direct UPI • ₹{Math.round(activeShift.pay / activeShift.hours)}/hr</div>
-                      </div>
-                    </div>
-
-                    <p className="mt-3 text-sm text-zinc-300 leading-relaxed">{activeShift.description}</p>
-
-                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                      <div className="rounded-xl border border-zinc-800 bg-black p-3">
-                        <div className="text-[11px] font-semibold uppercase text-zinc-500">Dress Code</div>
-                        <div className="mt-0.5 text-sm font-medium">{activeShift.dressCode}</div>
-                      </div>
-                      <div className="rounded-xl border border-zinc-800 bg-black p-3">
-                        <div className="text-[11px] font-semibold uppercase text-zinc-500">Requirements</div>
-                        <div className="mt-0.5 text-xs text-zinc-300">{activeShift.requirements.join(" • ")}</div>
-                      </div>
-                    </div>
-
-                    {/* ACTION / PIN CHECK-IN */}
-                    <div className="mt-4 flex flex-wrap items-center gap-3">
-                      {!appliedIds.includes(activeShift.id) ? (
+                        <div className="rounded-xl bg-[#0058A3] px-3 py-1.5 text-base font-black text-white">
+                          ₹{s.pay}
+                        </div>
                         <button
-                          onClick={() => handleApply(activeShift)}
-                          className="rounded-xl bg-emerald-500 px-6 py-2.5 text-sm font-bold text-black hover:bg-emerald-400"
+                          onClick={(e) => { e.stopPropagation(); toggleSave(s.id); }}
+                          className="mt-2 text-slate-400 hover:text-[#0058A3]"
                         >
-                          Apply in 1 Click (Free)
+                          {isSaved ? <BookmarkCheck className="h-5 w-5 text-[#0058A3]" /> : <Bookmark className="h-5 w-5" />}
                         </button>
-                      ) : checkedInIds.includes(activeShift.id) ? (
-                        <div className="flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 text-sm font-bold text-emerald-400">
-                          <CheckCircle2 className="h-4 w-4" /> Venue Attendance Verified!
-                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mt-3.5 flex flex-wrap items-center gap-4 text-xs font-medium text-slate-600">
+                      <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5 text-[#0058A3]" /> {s.date} • {s.time}</span>
+                      <span className="flex items-center gap-1"><Users className="h-3.5 w-3.5 text-[#0058A3]" /> {s.workersFilled}/{s.workersNeeded} filled</span>
+                    </div>
+
+                    <div className="mt-3.5 flex items-center justify-between border-t border-slate-100 pt-3">
+                      <div className="flex flex-wrap gap-1.5">
+                        {s.perks.map((p) => (
+                          <span key={p} className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">{p}</span>
+                        ))}
+                      </div>
+                      {isChecked ? (
+                        <span className="text-xs font-extrabold text-emerald-600">Checked In ✓</span>
+                      ) : isApplied ? (
+                        <span className="text-xs font-extrabold text-[#0058A3]">Applied ✓</span>
                       ) : (
-                        <div className="flex flex-wrap items-center gap-2">
-                          <input
-                            value={pinInput}
-                            onChange={(e) => setPinInput(e.target.value)}
-                            placeholder={`PIN (Demo: ${activeShift.pin})`}
-                            className="rounded-xl border border-zinc-700 bg-black px-3 py-2 text-sm outline-none focus:border-emerald-500"
-                          />
-                          <button
-                            onClick={() => handlePinCheckIn(activeShift)}
-                            className="rounded-xl bg-white px-4 py-2 text-sm font-bold text-black hover:bg-zinc-200"
-                          >
-                            Verify PIN Check-In
-                          </button>
-                        </div>
+                        <span className="flex items-center text-xs font-bold text-[#0058A3]">View <ChevronRight className="h-4 w-4" /></span>
                       )}
-                      <a
-                        href={`https://www.google.com/maps/search/?api=1&query=${activeShift.lat},${activeShift.lng}`}
-                        target="_blank" rel="noreferrer"
-                        className="rounded-xl border border-zinc-700 px-4 py-2.5 text-sm font-semibold text-zinc-200 hover:border-emerald-500"
-                      >
-                        Open in Google Maps ↗
-                      </a>
                     </div>
                   </div>
-                )}
+                );
+              })}
+            </div>
+
+            {/* RIGHT: REAL SATELLITE MAP + SELECTED SHIFT CARD */}
+            <div className="flex-1 flex flex-col lg:max-h-[calc(100vh-134px)] bg-white">
+              <div className="relative h-[380px] lg:h-[58%] w-full border-b border-slate-200 bg-slate-100">
+                <iframe
+                  title="ShiftBridge Satellite Map"
+                  src={mapEmbedUrl}
+                  className="h-full w-full border-0"
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                />
+                <div className="pointer-events-none absolute left-4 top-4 flex items-center gap-2 rounded-full bg-white/95 px-4 py-2 text-xs font-bold text-[#0058A3] shadow-lg">
+                  <MapPin className="h-4 w-4 text-[#0058A3]" />
+                  <span>{activeShift.venue}, {activeShift.zone}</span>
+                </div>
               </div>
-            )}
+
+              {/* SELECTED SHIFT DETAILS */}
+              <div className="flex-1 overflow-y-auto p-6">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
+                      <ShieldCheck className="h-3.5 w-3.5" /> KYC Verified • {activeShift.org}
+                    </span>
+                    <h2 className="mt-2 text-2xl font-black text-slate-900">{activeShift.title}</h2>
+                    <p className="mt-1 flex items-center gap-1.5 text-sm font-medium text-slate-600">
+                      <MapPin className="h-4 w-4 text-[#0058A3]" /> {activeShift.venue}, {activeShift.zone} • {activeShift.date}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl bg-[#FFDA1A] px-5 py-3 text-right shadow-sm">
+                    <div className="text-2xl font-black text-[#0058A3]">₹{activeShift.pay}</div>
+                    <div className="text-[11px] font-bold text-slate-800">Direct UPI • ₹{Math.round(activeShift.pay / activeShift.hours)}/hr</div>
+                  </div>
+                </div>
+
+                <p className="mt-4 text-sm leading-relaxed text-slate-700">{activeShift.description}</p>
+
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  <div className="rounded-2xl bg-[#FAF9F6] p-3.5 border border-slate-200">
+                    <div className="text-[11px] font-bold uppercase text-slate-500">Dress Code</div>
+                    <div className="mt-1 text-sm font-bold text-slate-900">{activeShift.dressCode}</div>
+                  </div>
+                  <div className="rounded-2xl bg-[#FAF9F6] p-3.5 border border-slate-200">
+                    <div className="text-[11px] font-bold uppercase text-slate-500">Requirements</div>
+                    <div className="mt-1 text-xs font-semibold text-slate-700">{activeShift.requirements.join(" • ")}</div>
+                  </div>
+                </div>
+
+                <div className="mt-5 flex flex-wrap items-center gap-3">
+                  {!appliedIds.includes(activeShift.id) ? (
+                    <button
+                      onClick={() => handleApply(activeShift)}
+                      className="rounded-full bg-[#0058A3] px-7 py-3 text-sm font-extrabold text-white shadow-md hover:bg-[#004480]"
+                    >
+                      Apply Now — Free
+                    </button>
+                  ) : checkedInIds.includes(activeShift.id) ? (
+                    <div className="flex items-center gap-2 rounded-full bg-emerald-100 px-5 py-2.5 text-sm font-extrabold text-emerald-800">
+                      <CheckCircle2 className="h-4 w-4" /> Venue Attendance Verified!
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        value={pinInput}
+                        onChange={(e) => setPinInput(e.target.value)}
+                        placeholder={`Enter PIN (${activeShift.pin})`}
+                        className="rounded-full border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold outline-none focus:border-[#0058A3]"
+                      />
+                      <button
+                        onClick={() => handlePinCheckIn(activeShift)}
+                        className="rounded-full bg-[#FFDA1A] px-5 py-2.5 text-sm font-extrabold text-[#0058A3] hover:brightness-95"
+                      >
+                        Verify PIN
+                      </button>
+                    </div>
+                  )}
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${activeShift.lat},${activeShift.lng}`}
+                    target="_blank" rel="noreferrer"
+                    className="rounded-full border border-slate-300 bg-white px-5 py-2.5 text-sm font-bold text-slate-700 hover:border-[#0058A3] hover:text-[#0058A3]"
+                  >
+                    Open Full Map ↗
+                  </a>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       )}
@@ -494,71 +439,71 @@ export default function ShiftBridgeApp() {
       {/* ==================== ORGANIZER POST SHIFT ==================== */}
       {role === "organizer" && (
         <div className="mx-auto w-full max-w-3xl px-6 py-10">
-          <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-6 sm:p-8">
-            <span className="inline-block rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-400">
+          <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
+            <span className="inline-block rounded-full bg-[#FFDA1A] px-3 py-1 text-xs font-extrabold text-[#0058A3]">
               Organizer Portal • KYC Verified
             </span>
-            <h1 className="mt-3 text-3xl font-extrabold">Publish a Live Event Shift</h1>
-            <p className="mt-1 text-sm text-zinc-400">Your shift immediately appears as a clickable pin on the Bengaluru Explore Map.</p>
+            <h1 className="mt-3 text-3xl font-black text-slate-900">Post a New Event Shift</h1>
+            <p className="mt-1 text-sm text-slate-600">Your event appears immediately on the Bengaluru satellite map.</p>
 
             <form onSubmit={handlePostShift} className="mt-6 space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="text-xs text-zinc-400">Shift Title</label>
+                  <label className="text-xs font-bold text-slate-600">Shift Title</label>
                   <input required value={newShift.title} onChange={(e) => setNewShift({ ...newShift, title: e.target.value })}
                     placeholder="e.g. Marathon Water Station Crew"
-                    className="mt-1 w-full rounded-xl border border-zinc-800 bg-black px-3 py-2.5 text-sm outline-none focus:border-emerald-500" />
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-2.5 text-sm outline-none focus:border-[#0058A3] focus:bg-white" />
                 </div>
                 <div>
-                  <label className="text-xs text-zinc-400">Organization Name</label>
+                  <label className="text-xs font-bold text-slate-600">Organization Name</label>
                   <input required value={newShift.org} onChange={(e) => setNewShift({ ...newShift, org: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-zinc-800 bg-black px-3 py-2.5 text-sm outline-none focus:border-emerald-500" />
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-2.5 text-sm outline-none focus:border-[#0058A3] focus:bg-white" />
                 </div>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="text-xs text-zinc-400">Bengaluru Zone</label>
+                  <label className="text-xs font-bold text-slate-600">Bengaluru Zone</label>
                   <select value={newShift.zone} onChange={(e) => setNewShift({ ...newShift, zone: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-zinc-800 bg-black px-3 py-2.5 text-sm outline-none focus:border-emerald-500">
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-2.5 text-sm font-semibold outline-none focus:border-[#0058A3]">
                     {ZONES.filter((z) => z !== "All Zones").map((z) => <option key={z} value={z}>{z}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className="text-xs text-zinc-400">Venue Address</label>
+                  <label className="text-xs font-bold text-slate-600">Venue Address</label>
                   <input required value={newShift.venue} onChange={(e) => setNewShift({ ...newShift, venue: e.target.value })}
                     placeholder="e.g. Cubbon Park Gate 2"
-                    className="mt-1 w-full rounded-xl border border-zinc-800 bg-black px-3 py-2.5 text-sm outline-none focus:border-emerald-500" />
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-2.5 text-sm outline-none focus:border-[#0058A3] focus:bg-white" />
                 </div>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-3">
                 <div>
-                  <label className="text-xs text-zinc-400">Pay per Worker (₹)</label>
+                  <label className="text-xs font-bold text-slate-600">Pay / Worker (₹)</label>
                   <input type="number" value={newShift.pay} onChange={(e) => setNewShift({ ...newShift, pay: Number(e.target.value) })}
-                    className="mt-1 w-full rounded-xl border border-zinc-800 bg-black px-3 py-2.5 text-sm outline-none focus:border-emerald-500" />
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-2.5 text-sm font-bold outline-none focus:border-[#0058A3]" />
                 </div>
                 <div>
-                  <label className="text-xs text-zinc-400">Workers Needed</label>
+                  <label className="text-xs font-bold text-slate-600">Workers Needed</label>
                   <input type="number" value={newShift.workers} onChange={(e) => setNewShift({ ...newShift, workers: Number(e.target.value) })}
-                    className="mt-1 w-full rounded-xl border border-zinc-800 bg-black px-3 py-2.5 text-sm outline-none focus:border-emerald-500" />
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-2.5 text-sm font-bold outline-none focus:border-[#0058A3]" />
                 </div>
                 <div>
-                  <label className="text-xs text-zinc-400">Category</label>
+                  <label className="text-xs font-bold text-slate-600">Category</label>
                   <select value={newShift.category} onChange={(e) => setNewShift({ ...newShift, category: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-zinc-800 bg-black px-3 py-2.5 text-sm outline-none focus:border-emerald-500">
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-2.5 text-sm font-semibold outline-none focus:border-[#0058A3]">
                     {CATEGORIES.filter((c) => c !== "All").map((c) => <option key={c} value={c}>{c}</option>)}
                   </select>
                 </div>
               </div>
 
-              <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 text-xs text-zinc-300">
-                <strong>Fee Preview:</strong> Total Worker Payout: ₹{(newShift.pay * newShift.workers).toLocaleString("en-IN")} •
-                Platform Fee (15%): <span className="text-emerald-400 font-bold">₹{Math.round(newShift.pay * newShift.workers * 0.15).toLocaleString("en-IN")}</span>
+              <div className="rounded-2xl bg-[#E8F1FA] p-4 text-sm text-[#0058A3] font-semibold">
+                Worker Payouts: ₹{(newShift.pay * newShift.workers).toLocaleString("en-IN")} •
+                Platform Fee (15%): <span className="font-black">₹{Math.round(newShift.pay * newShift.workers * 0.15).toLocaleString("en-IN")}</span>
               </div>
 
-              <button type="submit" className="w-full rounded-xl bg-emerald-500 py-3 font-bold text-black hover:bg-emerald-400">
-                Publish Shift to Bengaluru Map
+              <button type="submit" className="w-full rounded-full bg-[#0058A3] py-3.5 text-sm font-extrabold text-white shadow-md hover:bg-[#004480]">
+                Publish Shift to Satellite Map
               </button>
             </form>
           </div>
@@ -568,95 +513,67 @@ export default function ShiftBridgeApp() {
       {/* ==================== PROFILE & WALLET ==================== */}
       {role === "profile" && (
         <div className="mx-auto w-full max-w-5xl px-6 py-10 space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-zinc-800 bg-zinc-950 p-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
             <div className="flex items-center gap-4">
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500/15 text-2xl font-extrabold text-emerald-400 border border-emerald-500/30">
-                AS
-              </div>
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FFDA1A] text-2xl font-black text-[#0058A3]">AS</div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h1 className="text-2xl font-extrabold">{profile.name}</h1>
-                  <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-400 flex items-center gap-1">
-                    <ShieldCheck className="h-3 w-3" /> 18+ Verified
-                  </span>
+                  <h1 className="text-2xl font-black text-slate-900">Arjun Sharma</h1>
+                  <span className="rounded-full bg-emerald-100 px-3 py-0.5 text-xs font-bold text-emerald-700">18+ Verified</span>
                 </div>
-                <p className="text-sm text-zinc-400">{profile.college} • {profile.zone}</p>
+                <p className="text-sm font-medium text-slate-600">Atria Institute of Technology • Hebbal, Bengaluru</p>
               </div>
             </div>
-            <div className="flex items-center gap-2 rounded-xl border border-zinc-800 bg-black px-4 py-2">
-              <Star className="h-4 w-4 text-amber-400 fill-amber-400" />
-              <span className="font-bold">{profile.reliability}</span>
-              <span className="text-xs text-zinc-500">Reliability Score</span>
+            <div className="flex items-center gap-2 rounded-full bg-[#FAF9F6] border border-slate-200 px-4 py-2 font-bold">
+              <Star className="h-4 w-4 text-amber-500 fill-amber-400" /> 4.8 Reliability
             </div>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-3">
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5">
-              <Wallet className="h-5 w-5 text-emerald-400 mb-2" />
-              <div className="text-xs text-zinc-400">Total Earned (Demo)</div>
-              <div className="text-3xl font-extrabold mt-1">₹{profile.totalEarned.toLocaleString("en-IN")}</div>
+            <div className="rounded-3xl bg-[#0058A3] p-6 text-white shadow-sm">
+              <Wallet className="h-6 w-6 text-[#FFDA1A] mb-2" />
+              <div className="text-xs font-semibold text-blue-100">Total Earned (Demo)</div>
+              <div className="text-3xl font-black mt-1">₹15,400</div>
             </div>
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5">
-              <CheckCircle2 className="h-5 w-5 text-sky-400 mb-2" />
-              <div className="text-xs text-zinc-400">Completed Shifts</div>
-              <div className="text-3xl font-extrabold mt-1">{profile.completedShifts}</div>
+            <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+              <CheckCircle2 className="h-6 w-6 text-emerald-600 mb-2" />
+              <div className="text-xs font-semibold text-slate-500">Completed Shifts</div>
+              <div className="text-3xl font-black mt-1 text-slate-900">14</div>
             </div>
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5">
-              <Bookmark className="h-5 w-5 text-amber-400 mb-2" />
-              <div className="text-xs text-zinc-400">Active Applications</div>
-              <div className="text-3xl font-extrabold mt-1">{appliedIds.length}</div>
-            </div>
-          </div>
-
-          <div className="grid gap-6 md:grid-cols-2">
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-6 space-y-3">
-              <h2 className="font-bold text-lg">Contact & UPI Settlement</h2>
-              <div className="text-sm text-zinc-300 flex items-center gap-2"><Phone className="h-4 w-4 text-zinc-500" /> {profile.phone} <span className="text-[10px] text-emerald-400">(Masked until selected)</span></div>
-              <div className="text-sm text-zinc-300 flex items-center gap-2"><Mail className="h-4 w-4 text-zinc-500" /> {profile.email}</div>
-              <div className="text-sm text-zinc-300 flex items-center gap-2"><IndianRupee className="h-4 w-4 text-zinc-500" /> UPI ID: <strong className="text-white">{profile.upi}</strong></div>
-            </div>
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-6">
-              <h2 className="font-bold text-lg mb-3">Verified Skills</h2>
-              <div className="flex flex-wrap gap-2">
-                {profile.skills.map((sk) => (
-                  <span key={sk} className="rounded-lg border border-zinc-700 bg-black px-3 py-1.5 text-xs font-medium text-zinc-200">
-                    {sk}
-                  </span>
-                ))}
-              </div>
+            <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+              <Bookmark className="h-6 w-6 text-[#0058A3] mb-2" />
+              <div className="text-xs font-semibold text-slate-500">Active Applications</div>
+              <div className="text-3xl font-black mt-1 text-slate-900">{appliedIds.length}</div>
             </div>
           </div>
         </div>
       )}
 
-      {/* ==================== ADMIN PANEL ==================== */}
+      {/* ==================== ADMIN ==================== */}
       {role === "admin" && (
         <div className="mx-auto w-full max-w-6xl px-6 py-10 space-y-6">
-          <h1 className="text-3xl font-extrabold">Admin & Finance Dashboard</h1>
+          <h1 className="text-3xl font-black text-slate-900">Admin Overview</h1>
           <div className="grid gap-4 sm:grid-cols-4">
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5">
-              <div className="text-xs text-zinc-400">Live Open Shifts</div>
-              <div className="text-3xl font-extrabold mt-1">{shifts.length}</div>
+            <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+              <div className="text-xs font-bold text-slate-500">Live Shifts</div>
+              <div className="text-3xl font-black mt-1 text-[#0058A3]">{shifts.length}</div>
             </div>
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5">
-              <div className="text-xs text-zinc-400">Total GTV on Board</div>
-              <div className="text-3xl font-extrabold mt-1 text-emerald-400">
+            <div className="rounded-3xl bg-[#FFDA1A] p-6 shadow-sm">
+              <div className="text-xs font-bold text-slate-800">Total GTV on Board</div>
+              <div className="text-3xl font-black mt-1 text-[#0058A3]">
                 ₹{shifts.reduce((a, b) => a + b.pay * b.workersNeeded, 0).toLocaleString("en-IN")}
               </div>
             </div>
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5">
-              <div className="text-xs text-zinc-400">Est. Platform Fee (15%)</div>
-              <div className="text-3xl font-extrabold mt-1">
+            <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+              <div className="text-xs font-bold text-slate-500">Est. Fee (15%)</div>
+              <div className="text-3xl font-black mt-1 text-emerald-700">
                 ₹{Math.round(shifts.reduce((a, b) => a + b.pay * b.workersNeeded * 0.15, 0)).toLocaleString("en-IN")}
               </div>
             </div>
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5">
-              <div className="text-xs text-zinc-400">KYC Verified Orgs</div>
-              <div className="text-3xl font-extrabold mt-1">100%</div>
+            <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+              <div className="text-xs font-bold text-slate-500">KYC Verified</div>
+              <div className="text-3xl font-black mt-1 text-slate-900">100%</div>
             </div>
-          </div>
-          <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-6 text-sm text-zinc-400">
-            All demonstration metrics shown above are computed dynamically from live shifts in this session. Connect Supabase (`src/lib/supabase.ts`) to persist across users.
           </div>
         </div>
       )}
